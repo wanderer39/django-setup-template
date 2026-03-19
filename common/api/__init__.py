@@ -1,0 +1,1 @@
+"""Shared DRF building blocks: responses, exceptions, pagination, filters."""
