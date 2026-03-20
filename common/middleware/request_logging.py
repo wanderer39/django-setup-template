@@ -5,7 +5,8 @@ from typing import TypeAlias
 
 from django.http import HttpRequest, HttpResponse
 
-logger = logging.getLogger("request")
+request_logger = logging.getLogger("request.incoming")
+response_logger = logging.getLogger("request.outgoing")
 
 ResponseHandler: TypeAlias = Callable[[HttpRequest], HttpResponse]
 
@@ -17,25 +18,50 @@ class RequestLoggingMiddleware:
         self.get_response = get_response
 
     def __call__(self, request: HttpRequest) -> HttpResponse:
-        start_time: float | int = perf_counter()
+        start_time: float = perf_counter()
 
         request_data: dict[str, object] = {
             "method": request.method,
-            "ip_address": request.META.get("REMOTE_ADDR"),
+            "ip_address": request.META.get("REMOTE_ADDR", "-"),
             "path": request.path,
         }
 
-        logger.info("Incoming request", extra=request_data)
+        # Log incoming request
+        request_logger.info("Incoming request", extra=request_data)
 
-        response: HttpResponse = self.get_response(request)
+        try:
+            response = self.get_response(request)
+        except Exception:
+            duration = perf_counter() - start_time
+            response_logger.exception(
+                "Request failed",
+                extra={
+                    **request_data,
+                    "status_code": 500,
+                    "duration": self._format_duration(duration),
+                }
+            )
+            raise
 
-        duration: float | int = perf_counter() - start_time
+        duration = perf_counter() - start_time
 
-        response_data: dict[str, object] = {
-            "status_code": response.status_code,
-            "duration": duration,
-        }
-
-        logger.info("Outgoing response", extra=response_data)
+        # Log outgoing response
+        response_logger.info(
+            "Outgoing response",
+            extra={
+                **request_data,
+                "status_code": response.status_code,
+                "duration": self._format_duration(duration),
+            },
+        )
 
         return response
+
+    @staticmethod
+    def _format_duration(duration: float) -> str:
+        """Convert duration into a readable format."""
+
+        if duration < 1:
+            return f"{duration * 1000:.2f} ms"
+
+        return f"{duration:.2f} s"

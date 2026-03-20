@@ -28,7 +28,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     # Custom Middleware
-    'common.middleware.request_logging.RequestLoggingMiddleWare'
+    'common.middleware.request_logging.RequestLoggingMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -124,31 +124,78 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_RATES': {
         'user': '100/minute',
         'anon': '10/minute',
-    }
+    },
 }
 
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
     "formatters": {
-        "verbose": {
+        "request": {
             "format": (
-                "%(asctime)s %(name)-12s "
-                "%(levelname)-8s; %(message)s"
+                "%(asctime)s "
+                "%(name)-18s "
+                "%(levelname)-8s; "
+                "%(message)s | "
+                "method=%(method)s "
+                "ip=%(ip_address)s "
+                "path=%(path)s"
+            ),
+        },
+        "response": {
+            "format": (
+                "%(asctime)s "
+                "%(name)-18s "
+                "%(levelname)-8s; "
+                "%(message)s | "
+                "method=%(method)s "
+                "ip=%(ip_address)s "
+                "path=%(path)s "
+                "status=%(status_code)s "
+                "duration=%(duration)s"
             ),
         },
     },
     "handlers": {
-        "console": {
+        "request_console": {
             "class": "logging.StreamHandler",
-            "formatter": "verbose",
+            "formatter": "request",
+        },
+        "response_console": {
+            "class": "logging.StreamHandler",
+            "formatter": "response",
         },
     },
     "loggers": {
-        "request": {
-            "handlers": ["console"],
+        "request.incoming": {
+            "handlers": ["request_console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+        "request.outgoing": {
+            "handlers": ["response_console"],
             "level": "INFO",
             "propagate": False,
         },
     },
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "MyProject API",
+    "DESCRIPTION": "API documentation for MyProject.",
+    "VERSION": "0.1.0",
+
+    "SERVE_INCLUDE_SCHEMA": False,
+    "SCHEMA_PATH_PREFIX": r"/api/v[0-9]+",
+
+    "COMPONENT_SPLIT_REQUEST": True,
+    "SORT_OPERATIONS": False,
+
+    "SWAGGER_UI_SETTINGS": {
+        "deepLinking": True,
+        "persistAuthorization": True,
+        "displayOperationId": False,
+    },
+
+    "REDOC_DIST": "https://cdn.jsdelivr.net/npm/redoc@2.5.4",
 }

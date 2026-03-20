@@ -15,8 +15,7 @@ mv config/settings.py config/settings/base.py
 touch config/settings/{__init__,development,production}.py
 
 mkdir -p scripts container
-touch config/schema.py \
-      scripts/manage_admin.py \
+touch scripts/manage_admin.py \
       container/Dockerfile container/compose.yaml \
       .env.example .dockerignore
 

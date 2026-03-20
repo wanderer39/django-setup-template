@@ -9,7 +9,7 @@ import os
 
 from corsheaders.defaults import default_headers
 
-__all__ = [
+__all__: list[str] = [
     "CORS_ALLOWED_ORIGINS",
     "CORS_ALLOW_ALL_ORIGINS",
     "CORS_ALLOW_CREDENTIALS",
